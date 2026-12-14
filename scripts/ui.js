@@ -90,6 +90,7 @@ function resizeCanvas() {
     if (camera && renderer) {
         renderer.setSize(leftcol.clientWidth, leftcol.clientHeight);
         camera.aspect = leftcol.clientWidth / leftcol.clientHeight;
+        camera.zoom = 1200 / leftcol.clientHeight;
         camera.updateProjectionMatrix();
     }
 }
@@ -116,7 +117,7 @@ document.onpaste = function (e) {
                 images[editingIndex].name + " copy",
                 images[editingIndex].corner
             );
-            add_image_layer(shape);
+            add_image_layer(shape, true);
         }
     }
     else {
@@ -165,7 +166,15 @@ document.onpaste = function (e) {
     }
 }
 
-function add_image_layer(shape) {
+function add_image_layer(shape, keepSize) {
+
+    if (!keepSize) {
+        var fit = Math.min(recWidth / shape.w, recHeight / shape.h);
+        shape.w *= fit;
+        shape.h *= fit;
+        shape.x = (recWidth - shape.w) / 2;
+        shape.y = (recHeight - shape.h) / 2;
+    }
 
     images.unshift(shape);
 
@@ -179,5 +188,34 @@ function add_image_layer(shape) {
 		`
     );
 
+    td.addEventListener('mouseenter', function () {
+        selectionBeforeHover = isEditing ? images[editingIndex] : null;
+        selectLayer(shape);
+    });
+
+    td.addEventListener('mouseleave', function () {
+        selectLayer(selectionBeforeHover);
+    });
+
+    td.addEventListener('click', function (event) {
+        if (!event.target.closest('.visibility')) {
+            selectionBeforeHover = shape;
+        }
+    });
+
     anchor.insertBefore(td, anchor.firstChild);
+}
+
+var selectionBeforeHover = null;
+
+function selectLayer(shape) {
+    editingIndex = images.indexOf(shape);
+    isEditing = editingIndex > -1;
+    resetCanvas();
+}
+
+function updateActiveLayer() {
+    for (var i = 0; i < images.length; i++) {
+        document.getElementById(images[i].id).classList.toggle("active", isEditing && editingIndex === i);
+    }
 }

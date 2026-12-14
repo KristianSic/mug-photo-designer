@@ -24,6 +24,9 @@
 					</div>
 					<button id="downloadbtn" onclick="downloadImage()">Download</button>
 				</div>
+				<label class="mug-toggle"><input type="checkbox" id="showRectOnMug" checked onchange="resetCanvas()">Show rectangle on mug</label>
+				<label class="mug-toggle"><input type="checkbox" id="clipOverflow" onchange="resetCanvas()">Clip overflow</label>
+				<label class="mug-toggle"><input type="color" id="mugColor" value="#f1f1f1">Mug color</label>
 				<div class="lpbody scrollable">
 					<div id="layers" class="lpibody"></div>
 				</div>

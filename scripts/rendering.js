@@ -250,9 +250,21 @@ canvas.addEventListener('mousedown', function (evt) {
                 isPickedUp = true;
                 isPickedUpIndex = i;
 
+                if (!isEditing || editingIndex !== i) {
+                    editingIndex = i;
+                    isEditing = true;
+                    resetCanvas();
+                }
+
                 return;
             }
         }
+    }
+
+    if (isEditing) {
+        isEditing = false;
+        editingIndex = -1;
+        resetCanvas();
     }
 }, false);
 
@@ -358,21 +370,23 @@ function rotatePoint(x, y, cx, cy, angle) {
     return point(retx, rety);
 }
 
+var ROTATE_CURSOR = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='-2 -2 28 28' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke='white' stroke-width='5'%3E%3Cpolyline points='23 4 23 10 17 10'/%3E%3Cpath d='M20.49 15a9 9 0 1 1-2.12-9.36L23 10'/%3E%3C/g%3E%3Cg stroke='black' stroke-width='2'%3E%3Cpolyline points='23 4 23 10 17 10'/%3E%3Cpath d='M20.49 15a9 9 0 1 1-2.12-9.36L23 10'/%3E%3C/g%3E%3C/svg%3E\") 12 12, crosshair";
+
 function getCorners(obj, x, y) {
     return [
-        { point: rotatePoint(x, y, obj.trueCenter.x, obj.trueCenter.y, obj.angle), handle: "TL", curres: "nw-resize", currot: "crosshair" },
-        { point: rotatePoint(x + obj.w, y, obj.trueCenter.x, obj.trueCenter.y, obj.angle), handle: "TR", curres: "ne-resize", currot: "crosshair" },
-        { point: rotatePoint(x, y + obj.h, obj.trueCenter.x, obj.trueCenter.y, obj.angle), handle: "BL", curres: "ne-resize", currot: "crosshair" },
-        { point: rotatePoint(x + obj.w, y + obj.h, obj.trueCenter.x, obj.trueCenter.y, obj.angle), handle: "BR", curres: "nw-resize", currot: "crosshair" },
+        { point: rotatePoint(x, y, obj.trueCenter.x, obj.trueCenter.y, obj.angle), handle: "TL", curres: "nw-resize", currot: ROTATE_CURSOR },
+        { point: rotatePoint(x + obj.w, y, obj.trueCenter.x, obj.trueCenter.y, obj.angle), handle: "TR", curres: "ne-resize", currot: ROTATE_CURSOR },
+        { point: rotatePoint(x, y + obj.h, obj.trueCenter.x, obj.trueCenter.y, obj.angle), handle: "BL", curres: "ne-resize", currot: ROTATE_CURSOR },
+        { point: rotatePoint(x + obj.w, y + obj.h, obj.trueCenter.x, obj.trueCenter.y, obj.angle), handle: "BR", curres: "nw-resize", currot: ROTATE_CURSOR },
     ];
 }
 
 function getMidpoints(pt) {
     return [
-        { point: point((pt[0].point.x + pt[1].point.x) / 2, (pt[0].point.y + pt[1].point.y) / 2), handle: "TM", curres: "n-resize", currot: "crosshair" },
-        { point: point((pt[2].point.x + pt[3].point.x) / 2, (pt[2].point.y + pt[3].point.y) / 2), handle: "BM", curres: "n-resize", currot: "crosshair" },
-        { point: point((pt[0].point.x + pt[2].point.x) / 2, (pt[0].point.y + pt[2].point.y) / 2), handle: "LM", curres: "e-resize", currot: "crosshair" },
-        { point: point((pt[1].point.x + pt[3].point.x) / 2, (pt[1].point.y + pt[3].point.y) / 2), handle: "RM", curres: "e-resize", currot: "crosshair" },
+        { point: point((pt[0].point.x + pt[1].point.x) / 2, (pt[0].point.y + pt[1].point.y) / 2), handle: "TM", curres: "n-resize", currot: ROTATE_CURSOR },
+        { point: point((pt[2].point.x + pt[3].point.x) / 2, (pt[2].point.y + pt[3].point.y) / 2), handle: "BM", curres: "n-resize", currot: ROTATE_CURSOR },
+        { point: point((pt[0].point.x + pt[2].point.x) / 2, (pt[0].point.y + pt[2].point.y) / 2), handle: "LM", curres: "e-resize", currot: ROTATE_CURSOR },
+        { point: point((pt[1].point.x + pt[3].point.x) / 2, (pt[1].point.y + pt[3].point.y) / 2), handle: "RM", curres: "e-resize", currot: ROTATE_CURSOR },
     ];
 }
 
@@ -406,9 +420,19 @@ function resetCanvas() {
         var offset_y = h / 2;
 
         context.beginPath();
-        context.lineWidth = 1;
-        context.strokeStyle = "black";
+        context.lineWidth = 2;
+        context.strokeStyle = "#ff9f1a";
         context.rect(x - offset_x, y - offset_y, w, h);
+        context.stroke();
+    }
+
+    function drawHandle(x, y) {
+        context.beginPath();
+        context.arc(x, y, 6, 0, 2 * Math.PI);
+        context.fillStyle = "#fff";
+        context.fill();
+        context.lineWidth = 2;
+        context.strokeStyle = "#ff9f1a";
         context.stroke();
     }
 
@@ -425,11 +449,6 @@ function resetCanvas() {
 
         var corners = getCorners(image, x, y);
         var midpoints = getMidpoints(corners);
-
-        for (var i = 0; i < corners.length; i++) {
-            drawRect(corners[i].point.x, corners[i].point.y);
-            drawRect(midpoints[i].point.x, midpoints[i].point.y);
-        }
 
         if (image.flippedX || image.flippedY) {
 
@@ -481,6 +500,11 @@ function resetCanvas() {
             drawRect(base_x + image.x + image.w / 2, base_y + image.y + image.h / 2, image.w, image.h);
             context.restore();
         }
+
+        for (var i = 0; i < corners.length; i++) {
+            drawHandle(corners[i].point.x, corners[i].point.y);
+            drawHandle(midpoints[i].point.x, midpoints[i].point.y);
+        }
     }
 
     canvas.width = canvas.offsetWidth;
@@ -495,6 +519,15 @@ function resetCanvas() {
     context.fillStyle = "rgba(0, 0, 0, 0)";
 
     context.fillRect(base_x, base_y, recWidth, recHeight);
+
+    var clipOverflow = document.getElementById("clipOverflow").checked;
+
+    if (clipOverflow) {
+        context.save();
+        context.beginPath();
+        context.rect(base_x, base_y, recWidth, recHeight);
+        context.clip();
+    }
 
     for (var i = images.length - 1; i >= 0; i--) { //DRAWLOOPREDRAW
         if (images[i].visible) {
@@ -524,7 +557,6 @@ function resetCanvas() {
                     context.translate(base_x * 2 + images[i].w, 0);
                     context.scale(-1, 1);
                     context.drawImage(images[i].img, base_x - images[i].x, base_y + images[i].y, images[i].w, images[i].h);
-                    if (isEditing && editingIndex === i) drawRect(base_x - images[i].x + images[i].w / 2, base_y + images[i].y + images[i].h / 2, images[i].w, images[i].h);
                     context.restore();
                     context.restore();
                 }
@@ -537,7 +569,6 @@ function resetCanvas() {
                     context.translate(0, base_y * 2 + images[i].h);
                     context.scale(1, -1);
                     context.drawImage(images[i].img, base_x + images[i].x, base_y - images[i].y, images[i].w, images[i].h);
-                    if (isEditing && editingIndex === i) drawRect(base_x + images[i].x + images[i].w / 2, base_y - images[i].y + images[i].h / 2, images[i].w, images[i].h);
                     context.restore();
                     context.restore();
                 }
@@ -550,7 +581,6 @@ function resetCanvas() {
                     context.translate(base_x * 2 + images[i].w, base_y * 2 + images[i].h);
                     context.scale(-1, -1);
                     context.drawImage(images[i].img, base_x - images[i].x, base_y - images[i].y, images[i].w, images[i].h);
-                    if (isEditing && editingIndex === i) drawRect(base_x - images[i].x + images[i].w / 2, base_y - images[i].y + images[i].h / 2, images[i].w, images[i].h);
                     context.restore();
                     context.restore();
                 }
@@ -561,17 +591,14 @@ function resetCanvas() {
                 context.rotate(images[i].angle * Math.PI / 180);
                 context.translate((images[i].centerX) * (-1), (images[i].centerY) * (-1));
                 context.drawImage(images[i].img, base_x + images[i].x, base_y + images[i].y, images[i].w, images[i].h);
-                if (isEditing && editingIndex === i) drawRect(base_x + images[i].x + images[i].w / 2, base_y + images[i].y + images[i].h / 2, images[i].w, images[i].h);
                 context.restore();
             }
         }
     }
 
-    if (isEditing) {
-        drawHandles(images[editingIndex], base_x + images[editingIndex].x, base_y + images[editingIndex].y);
+    if (clipOverflow) {
+        context.restore();
     }
-
-    context.restore();
 
     hidden_ctx.clearRect(0, 0, hidden_canv.width, hidden_canv.height);
 
@@ -588,13 +615,27 @@ function resetCanvas() {
         recWidth,//Place Width
         recHeight//Place Height
     );
+    if (document.getElementById("showRectOnMug").checked) {
+        hidden_ctx.globalCompositeOperation = "destination-over";
+        hidden_ctx.fillStyle = "rgba(79, 140, 255, 0.2)";
+        hidden_ctx.fillRect(0, 0, recWidth, recHeight);
+        hidden_ctx.globalCompositeOperation = "source-over";
+    }
+
+    if (isEditing) {
+        drawHandles(images[editingIndex], base_x + images[editingIndex].x, base_y + images[editingIndex].y);
+    }
+
+    context.restore();
+
     try {
         material_output.map.needsUpdate = true;
     } catch (error) {
 
     }
 
-    context.strokeRect(base_x, base_y, recWidth, recHeight);
+
+    updateActiveLayer();
 }
 
 function getMidPoint(p1, p2) {
@@ -806,45 +847,28 @@ canvas.addEventListener('mousemove', function (e) {
                     ((angle > 90 && angle < 270) ? -1 : 1);
             }
 
-            switch (currentHandle) {
-                case 'TL':
+            var grow = {
+                TL: [1, 1], TR: [-1, 1], BL: [1, -1], BR: [-1, -1],
+                TM: [0, 1], RM: [-1, 0], BM: [0, -1], LM: [1, 0]
+            }[currentHandle];
 
-                    images[editingIndex].w += mn_two;
-                    images[editingIndex].h += mn_one;
-                    images[editingIndex].x -= mn_two;
-                    images[editingIndex].y -= mn_one;
+            var dw = grow[0] * mn_two;
+            var dh = grow[1] * mn_one;
 
-                    break;
-                case 'TR':
-                    images[editingIndex].w -= mn_two;
-                    images[editingIndex].h += mn_one;
-                    images[editingIndex].y -= mn_one;
+            var ratio = select.w / select.h;
 
-                    break;
-                case 'BL':
-                    images[editingIndex].w += mn_two;
-                    images[editingIndex].h -= mn_one;
-                    images[editingIndex].x -= mn_two;
-                    break;
-                case 'BR':
-                    images[editingIndex].w -= mn_two;
-                    images[editingIndex].h -= mn_one;
-                    break;
-                case 'TM':
-                    images[editingIndex].h += mn_one;
-                    images[editingIndex].y -= mn_one;
-                    break;
-                case 'RM':
-                    images[editingIndex].w -= mn_two;
-                    break;
-                case 'BM':
-                    images[editingIndex].h -= mn_one;
-                    break;
-                case 'LM':
-                    images[editingIndex].w += mn_two;
-                    images[editingIndex].x -= mn_two;
-                    break;
+            if (e.shiftKey && isFinite(ratio) && ratio !== 0) {
+                if (!grow[0]) dw = dh * ratio;
+                else if (!grow[1]) dh = dw / ratio;
+                else if (Math.abs(dw) >= Math.abs(dh * ratio)) dh = dw / ratio;
+                else dw = dh * ratio;
             }
+
+            select.w += dw;
+            select.h += dh;
+            select.x -= grow[0] === 1 ? dw : grow[0] === 0 ? dw / 2 : 0;
+            select.y -= grow[1] === 1 ? dh : grow[1] === 0 ? dh / 2 : 0;
+
             pickup_X = test_mouse_level;
             pickup_Y = test_rotated_y;
         }
@@ -969,6 +993,12 @@ function downloadImage() {
         a.click();
         document.body.removeChild(a);
     }
+    var toggle = document.getElementById("showRectOnMug");
+    var wasChecked = toggle.checked;
+    toggle.checked = false;
+    resetCanvas();
     var dataURL = hidden_canv.toDataURL("image/png", 1.0);
+    toggle.checked = wasChecked;
+    resetCanvas();
     downloadImage(dataURL, 'mug-shot.png');
 }

@@ -27,7 +27,11 @@ function init() {
     camera = new THREE.PerspectiveCamera(60, _width / _height, 1, 1000);
     camera.position.set(750, 0, 0);
 
-    const INITIAL_MTL = new THREE.MeshPhongMaterial({ color: 0xf1f1f1, shininess: 10 });
+    const INITIAL_MTL = new THREE.MeshPhongMaterial({ color: 0xf1f1f1, shininess: 10, side: THREE.DoubleSide });
+
+    document.getElementById("mugColor").addEventListener("input", function () {
+        INITIAL_MTL.color.set(this.value);
+    });
 
     // controls
 
@@ -93,9 +97,10 @@ function init() {
         });
         gltf.scene.scale.set(5.0, 5.0, 5.0);
         theModel = gltf.scene;
-        initColor(theModel, "mug", INITIAL_MTL);
+        initColor(theModel, "Mug", INITIAL_MTL);
         initColor(theModel, "sleeve", material_output);
         scene.add(gltf.scene);
+        controls.target.y = new THREE.Box3().setFromObject(gltf.scene).getCenter(new THREE.Vector3()).y;
         animate();
         resetCanvas();
         resizeCanvas();
@@ -106,6 +111,7 @@ function init() {
 function onWindowResize() {
     renderer.setSize(leftcol.clientWidth, leftcol.clientHeight);
     camera.aspect = leftcol.clientWidth / leftcol.clientHeight;
+    camera.zoom = 1200 / leftcol.clientHeight;
     camera.updateProjectionMatrix();
 }
 
